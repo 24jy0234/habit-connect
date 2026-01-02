@@ -1,0 +1,14 @@
+# Eclipse workspace / IDE
+.metadata/
+.settings/
+.project
+.classpath
+
+# Java build output
+target/
+bin/
+*.log
+
+# OS junk
+.DS_Store
+Thumbs.db
