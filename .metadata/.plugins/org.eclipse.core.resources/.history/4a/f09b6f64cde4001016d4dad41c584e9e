@@ -1,0 +1,56 @@
+package com.habitconnect.habitconnect.controller;
+
+import java.time.LocalDate;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.habitconnect.habitconnect.HabitRecord;
+import com.habitconnect.habitconnect.repository.HabitRecordRepository;
+
+@RestController
+@RequestMapping("/api/checkin")
+public class HabitRecordController {
+
+    private final HabitRecordRepository recordRepo;
+
+    public HabitRecordController(HabitRecordRepository recordRepo) {
+        this.recordRepo = recordRepo;
+    }
+
+    // POST /api/checkin/{habitId}
+    // 今日のチェックインを作成（すでにあればそれを返す）
+    @PostMapping("/{habitId}")
+    public HabitRecord checkInToday(@PathVariable Long habitId) {
+        LocalDate today = LocalDate.now();
+
+        return recordRepo.findByHabitIdAndDate(habitId, today)
+                .orElseGet(() -> {
+                    HabitRecord r = new HabitRecord();
+                    r.setHabitId(habitId);
+                    r.setDate(today);
+                    r.setDone(true);
+                    return recordRepo.save(r);
+                });
+    }
+ // DELETE /api/checkin/{habitId}?date=2025-12-27  (date optional → today)
+    @DeleteMapping("/{habitId}")
+    public ResponseEntity<Void> undoCheckIn(
+            @PathVariable Long habitId,
+            @RequestParam(required = false) LocalDate date
+    ) {
+        LocalDate target = (date != null) ? date : LocalDate.now();
+
+        return recordRepo.findByHabitIdAndDate(habitId, target)
+                .map(r -> {
+                    recordRepo.delete(r);
+                    return ResponseEntity.noContent().build();
+                })
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+}

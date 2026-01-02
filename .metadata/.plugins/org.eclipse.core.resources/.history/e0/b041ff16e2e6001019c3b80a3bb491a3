@@ -1,0 +1,15 @@
+@RestController
+@RequestMapping("/api/users")
+public class TodayController {
+
+    private final TodayService todayService;
+
+    public TodayController(TodayService todayService) {
+        this.todayService = todayService;
+    }
+
+    @GetMapping("/{userId}/today")
+    public List<TodayHabitDto> getTodayHabits(@PathVariable Long userId) {
+        return todayService.getTodayHabits(userId);
+    }
+}

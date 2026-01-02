@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Habit Connect - Today</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .row { margin: 10px 0; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #f5f5f5; }
+    button { padding: 6px 10px; cursor: pointer; }
+    .ok { color: green; font-weight: bold; }
+    .ng { color: #b00020; font-weight: bold; }
+    .small { color:#666; font-size: 12px; }
+    
+    .cards{
+  display:grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap:14px;
+  margin-top:14px;
+}
+
+.card{
+  border:1px solid #ddd;
+  border-radius:12px;
+  padding:14px;
+  background:#fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.card-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:10px;
+}
+
+.habit-title{
+  font-size:16px;
+  font-weight:700;
+  margin:0;
+}
+
+.badge{
+  padding:4px 8px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:700;
+  display:inline-block;
+}
+
+.badge-ok{ background:#e6f7ea; color:#0b6b2f; border:1px solid #b7e3c3; }
+.badge-ng{ background:#fdeaea; color:#9a1b1b; border:1px solid #f3b4b4; }
+
+.meta{
+  margin-top:8px;
+  color:#555;
+  font-size:13px;
+}
+
+.actions{
+  margin-top:12px;
+  display:flex;
+  gap:8px;
+}
+
+.btn{
+  border:1px solid #ccc;
+  background:#f7f7f7;
+  padding:7px 10px;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+.btn-primary{
+  border-color:#5b5bd6;
+  background:#5b5bd6;
+  color:white;
+}
+    .progress-wrap{
+  margin-top:10px;
+}
+
+.progress-top{
+  display:flex;
+  justify-content:space-between;
+  font-size:12px;
+  color:#666;
+  margin-bottom:6px;
+}
+
+.progress-bar{
+  height:10px;
+  background:#eee;
+  border-radius:999px;
+  overflow:hidden;
+}
+
+.progress-fill{
+  height:100%;
+  background:#5b5bd6;
+  width:0%;
+}
+    
+    body { background:#f6f7fb; }
+
+.container{
+  max-width: 980px;
+  margin: 0 auto;
+  background:#fff;
+  padding: 18px;
+  border-radius: 14px;
+  box-shadow: 0 2px 14px rgba(0,0,0,0.06);
+}
+
+.nav{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding: 10px 14px;
+  background: linear-gradient(90deg, #4a5bdc, #7b3fe4);
+  color:#fff;
+  border-radius: 14px;
+  margin-bottom: 14px;
+}
+
+.nav .brand{ font-weight:800; letter-spacing:0.3px; }
+
+.nav .tabs{
+  display:flex; gap:10px; flex-wrap:wrap;
+}
+
+.tabbtn{
+  border:0;
+  background: rgba(255,255,255,0.15);
+  color:#fff;
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor:pointer;
+  font-weight:700;
+}
+
+.tabbtn.active{
+  background:#fff;
+  color:#3b2a89;
+}
+.section{ display:none; }
+.section.active{ display:block; }
+
+    button:disabled{
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+    .list-item{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  padding:8px 0;
+  border-bottom:1px solid #eee;
+}
+.list-item:last-child{ border-bottom:0; }
+.linkbtn{
+  border:0;
+  background:transparent;
+  color:#4a5bdc;
+  font-weight:700;
+  cursor:pointer;
+  padding:0;
+}
+    
+  </style>
+</head>
+<body>
+ <div class="container">
+
+  <div class="nav">
+    <div class="brand">HabitConnect</div>
+    <div class="tabs">
+      <button class="tabbtn active" data-tab="home" onclick="switchTab('home')">Home</button>
+      <button class="tabbtn" data-tab="community" onclick="switchTab('community')">Community</button>
+      <button class="tabbtn" data-tab="groups" onclick="switchTab('groups')">Groups</button>
+      <button class="tabbtn" data-tab="profile" onclick="switchTab('profile')">Profile</button>
+    </div>
+  </div>
+
+  <div id="home" class="section active">
+  <h2>Habit Connect - Today</h2>
+
+  <div class="row">
+    <label>User ID:</label>
+    <input id="userId" type="number" value="1" min="1" style="width:90px;" />
+    <button class="btn" onclick="loadToday()">Load Today</button>
+    <span class="small">Open: http://localhost:8080/today.html</span>
+  </div>
+
+  <div id="msg" class="row"></div>
+
+  <!-- Create Habit (real API) -->
+  <div class="card" style="margin-top:12px;">
+    <p class="habit-title">+ Create Habit</p>
+
+    <div class="row">
+      <label>Habit name:</label>
+      <input id="newHabitName" type="text" placeholder="e.g. Workout" style="width:220px;" />
+      <label>Frequency:</label>
+      <select id="newHabitFreq">
+        <option value="daily">daily</option>
+        <option value="weekly">weekly</option>
+      </select>
+      <button class="btn btn-primary" onclick="createHabit()">Create</button>
+    </div>
+
+    <div class="small">Note: This calls your Spring Boot Habit API.</div>
+  </div>
+
+  <!-- Habit cards -->
+  <div id="cards" class="cards">
+    <div class="card">Click “Load Today”</div>
+  </div>
+</div>
+
+
+  <div id="community" class="section">
+  <h3>Community</h3>
+  <p class="small">Demo feed (front-end only for now).</p>
+
+  <div class="card">
+    <p class="habit-title">+ Create Post</p>
+    <div class="row">
+      <input id="postText" type="text" placeholder="Write something..." style="width:420px; max-width:100%;" />
+      <button class="btn btn-primary" onclick="addPost()">Post</button>
+    </div>
+    <div class="small">Example: “I checked in workout today!”</div>
+  </div>
+
+  <div id="feed" style="margin-top:12px;"></div>
+</div>
+
+
+  <div id="groups" class="section">
+    <h3>Groups (demo)</h3>
+    <p class="small">Dummy groups for teacher demo. Later we can create Group table/API.</p>
+    <div class="card">
+      <p class="habit-title">Push-Up Squad</p>
+      <div class="meta">Members: Mya, Haru, Kana</div>
+      <button class="btn btn-primary" style="margin-top:10px;">Open Chat (dummy)</button>
+    </div>
+  </div>
+
+  <div id="profile" class="section">
+    <h3>Profile</h3>
+
+<div class="card">
+  <div class="meta">User ID: <b id="profileUserId">1</b></div>
+  <div class="meta" style="margin-top:6px;">Friends feature (Duolingo-style)</div>
+</div>
+
+<!-- Search users -->
+<div class="card" style="margin-top:12px;">
+  <p class="habit-title">🔎 Search User</p>
+  <div class="row">
+    <input id="searchName" type="text" placeholder="Type username (e.g. Mya)" style="width:240px;" />
+    <button class="btn btn-primary" onclick="searchUsers()">Search</button>
+  </div>
+  <div id="searchResults" class="small" style="margin-top:8px;"></div>
+</div>
+
+<!-- Friend list -->
+<div class="card" style="margin-top:12px;">
+  <p class="habit-title">👥 My Friends</p>
+  <div id="friendList" class="small">No friends yet.</div>
+</div>
+
+<!-- Friend progress -->
+<div class="card" style="margin-top:12px;">
+  <p class="habit-title">📌 Friend Today Progress</p>
+  <div id="friendProgress" class="small">Select a friend to view their today progress.</div>
+</div>
+
+
+</div>
+
+
+<script>
+let posts = [
+	  { user: "Mya", text: "Started Habit Connect today 💪", time: "just now" },
+	  { user: "Aiko", text: "10-day streak on Drink water! 💧", time: "yesterday" }
+	];
+
+	function renderFeed(){
+	  const feed = document.getElementById("feed");
+	  feed.innerHTML = "";
+
+	  for(const p of posts){
+	    const div = document.createElement("div");
+	    div.className = "post";
+	    div.innerHTML = `
+	      <div><b>${escapeHtml(p.user)}</b>: ${escapeHtml(p.text)}</div>
+	      <div class="post-meta">${escapeHtml(p.time)}</div>
+	    `;
+	    feed.appendChild(div);
+	  }
+	}
+
+	function addPost(){
+	  const userId = getUserId();
+	  const text = document.getElementById("postText").value.trim();
+	  if(!text){ showMsg("Write something to post!", true); return; }
+
+	  posts.unshift({
+	    user: "User " + userId,
+	    text: text,
+	    time: new Date().toLocaleString()
+	  });
+
+	  document.getElementById("postText").value = "";
+	  renderFeed();
+	  showMsg("✅ Posted to community (demo)!");
+	}
+
+  function showMsg(text, isError=false) {
+    const el = document.getElementById("msg");
+    el.textContent = text;
+    el.style.color = isError ? "#b00020" : "green";
+  }
+
+  function getUserId() {
+    const v = document.getElementById("userId").value;
+    return Number(v);
+  }
+
+  async function loadToday() {
+    const userId = getUserId();
+    if (!userId) {
+      showMsg("Please enter a valid userId", true);
+      return;
+    }
+    document.getElementById("profileUserId").textContent = userId;
+    await loadFriends();
+
+    try {
+      showMsg("Loading...");
+      const res = await fetch(`/api/users/${userId}/today`);
+      if (!res.ok) throw new Error(`GET /today failed: ${res.status}`);
+      const data = await res.json();
+
+      renderCards(data);
+      showMsg("Loaded!");
+    } catch (e) {
+      showMsg(e.message, true);
+    }
+  }
+
+  function renderCards(data) {
+	  const cards = document.getElementById("cards");
+	  cards.innerHTML = "";
+
+	  if (!data || data.length === 0) {
+	    cards.innerHTML = `<div class="card">No habits found for this user.</div>`;
+	    return;
+	  }
+
+	  for (const item of data) {
+	    const badgeClass = item.doneToday ? "badge-ok" : "badge-ng";
+	    const badgeText = item.doneToday ? "DONE" : "NOT YET";
+	    const checkInDisabled = item.doneToday ? "disabled" : "";
+	    const checkInText = item.doneToday ? "Done" : "Check-in";
+
+	    const div = document.createElement("div");
+	    div.className = "card";
+	    
+	    const goal = 7; // simple weekly goal (demo)
+	    const progress = Math.min(100, Math.round((item.streak % goal) / goal * 100));
+
+	    div.innerHTML = `
+	      <div class="card-top">
+	        <div>
+	          <p class="habit-title">${escapeHtml(item.habitName)}</p>
+	          <div class="meta">Habit ID: ${item.habitId}</div>
+	        </div>
+	        <span class="badge ${badgeClass}">${badgeText}</span>
+	      </div>
+
+	      <div class="meta">🔥 Streak: <b>${item.streak}</b></div>
+	      <div class="progress-wrap">
+	      <div class="progress-top">
+	        <span>Goal: ${goal} days/week</span>
+	        <span>${progress}%</span>
+	      </div>
+	      <div class="progress-bar">
+	        <div class="progress-fill" style="width:${progress}%"></div>
+	      </div>
+	    </div>
+
+	      <div class="actions">
+	      <button class="btn btn-primary"
+	          ${checkInDisabled}
+	          onclick="checkIn(${item.habitId})">
+	    ${checkInText}
+	  </button>
+	        <button class="btn" onclick="undo(${item.habitId})">Undo</button>
+	      </div>
+	    `;
+
+	    cards.appendChild(div);
+	  }
+	}
+
+
+  async function checkIn(habitId) {
+	  const userId = getUserId();
+	  try {
+	    showMsg(`Checking in habit ${habitId}...`);
+	    const res = await fetch(`/api/checkin/${habitId}?userId=${userId}`, {
+	      method: "POST"
+	    });
+	    if (!res.ok) throw new Error(`POST check-in failed: ${res.status}`);
+
+	    await loadToday();
+	    showMsg("✅ Checked in successfully!");
+	  } catch (e) {
+	    showMsg(e.message, true);
+	  }
+	}
+
+
+  async function undo(habitId) {
+	  const userId = getUserId();
+	  try {
+	    showMsg(`Undoing habit ${habitId}...`);
+	    const res = await fetch(`/api/checkin/${habitId}?userId=${userId}`, {
+	      method: "DELETE"
+	    });
+
+	    if (res.status !== 204 && res.status !== 404) {
+	      throw new Error(`DELETE undo failed: ${res.status}`);
+	    }
+
+	    await loadToday();
+	    showMsg(res.status === 404 ? "⚠️ Nothing to undo." : "↩️ Undo successful!");
+	  } catch (e) {
+	    showMsg(e.message, true);
+	  }
+	}
+
+
+  function escapeHtml(s) {
+    return String(s)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+  function switchTab(tabId){
+	  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+	  document.getElementById(tabId).classList.add("active");
+
+	  document.querySelectorAll(".tabbtn").forEach(b => b.classList.remove("active"));
+	  document.querySelector(`.tabbtn[data-tab="${tabId}"]`).classList.add("active");
+	}
+  async function createHabit(){
+	  const userId = getUserId();
+	  const name = document.getElementById("newHabitName").value.trim();
+	  const freq = document.getElementById("newHabitFreq").value;
+
+	  if(!userId){ showMsg("Enter userId first", true); return; }
+	  if(!name){ showMsg("Enter habit name", true); return; }
+
+	  try{
+	    showMsg("Creating habit...");
+	    const res = await fetch("/api/habits", {
+	      method: "POST",
+	      headers: { "Content-Type": "application/json" },
+	      body: JSON.stringify({
+	        userId: userId,
+	        habitName: name,
+	        habitFrequency: freq
+	      })
+	    });
+
+	    if(!res.ok){
+	      const t = await res.text();
+	      throw new Error(`Create habit failed: ${res.status} ${t}`);
+	    }
+
+	    document.getElementById("newHabitName").value = "";
+	    await loadToday();
+	    showMsg("Habit created!");
+	  }catch(e){
+	    showMsg(e.message, true);
+	  }
+	}
+  async function searchUsers(){
+	  const userId = getUserId();
+	  const q = document.getElementById("searchName").value.trim();
+	  const box = document.getElementById("searchResults");
+	  box.innerHTML = "";
+
+	  if(!q){
+	    showMsg("Type a username to search", true);
+	    return;
+	  }
+
+	  try{
+	    const res = await fetch(`/api/users/search?username=${encodeURIComponent(q)}`);
+	    if(!res.ok) throw new Error(`Search failed: ${res.status}`);
+	    const users = await res.json();
+
+	    if(!users || users.length === 0){
+	      box.innerHTML = "No users found.";
+	      return;
+	    }
+
+	    box.innerHTML = users.map(u => `
+	      <div class="list-item">
+	        <div>
+	          <b>${escapeHtml(u.username)}</b>
+	          <span class="small">(id: ${u.userId})</span>
+	        </div>
+	        <button class="btn btn-primary" onclick="addFriend(${u.userId})">Add</button>
+	      </div>
+	    `).join("");
+
+	  }catch(e){
+	    showMsg(e.message, true);
+	  }
+	}
+
+	async function addFriend(friendUserId){
+	  const userId = getUserId();
+	  if(userId === friendUserId){
+	    showMsg("You cannot add yourself.", true);
+	    return;
+	  }
+
+	  try{
+	    const res = await fetch(`/api/friends?userId=${userId}&friendUserId=${friendUserId}`, {
+	      method: "POST"
+	    });
+	    const text = await res.text();
+
+	    if(!res.ok){
+	      showMsg(text || `Add friend failed: ${res.status}`, true);
+	      return;
+	    }
+
+	    showMsg(text || "Friend added!");
+	    await loadFriends(); // refresh friend list
+	  }catch(e){
+	    showMsg(e.message, true);
+	  }
+	}
+
+	async function loadFriends(){
+	  const userId = getUserId();
+	  const list = document.getElementById("friendList");
+	  list.innerHTML = "Loading...";
+
+	  try{
+	    const res = await fetch(`/api/friends?userId=${userId}`);
+	    if(!res.ok) throw new Error(`Load friends failed: ${res.status}`);
+	    const friends = await res.json();
+
+	    if(!friends || friends.length === 0){
+	      list.innerHTML = "No friends yet.";
+	      return;
+	    }
+
+	    // friends are rows: { friendId, userId, friendUserId, createdAt }
+	    list.innerHTML = friends.map(f => `
+	      <div class="list-item">
+	        <div>Friend userId: <b>${f.friendUserId}</b></div>
+	        <div style="display:flex; gap:8px;">
+	          <button class="linkbtn" onclick="viewFriendToday(${f.friendUserId})">View progress</button>
+	          <button class="btn" onclick="removeFriend(${f.friendUserId})">Remove</button>
+	        </div>
+	      </div>
+	    `).join("");
+
+	  }catch(e){
+	    list.innerHTML = "Error loading friends.";
+	    showMsg(e.message, true);
+	  }
+	}
+
+	async function removeFriend(friendUserId){
+	  const userId = getUserId();
+	  try{
+	    const res = await fetch(`/api/friends?userId=${userId}&friendUserId=${friendUserId}`, {
+	      method: "DELETE"
+	    });
+	    if(res.status !== 204){
+	      const t = await res.text();
+	      throw new Error(`Remove failed: ${res.status} ${t}`);
+	    }
+	    showMsg("Removed friend.");
+	    await loadFriends();
+	    document.getElementById("friendProgress").innerHTML = "Select a friend to view their today progress.";
+	  }catch(e){
+	    showMsg(e.message, true);
+	  }
+	}
+
+	async function viewFriendToday(friendId){
+	  const box = document.getElementById("friendProgress");
+	  box.innerHTML = "Loading friend progress...";
+
+	  try{
+	    const res = await fetch(`/api/users/${friendId}/today`);
+	    if(!res.ok) throw new Error(`Friend today failed: ${res.status}`);
+	    const data = await res.json();
+
+	    if(!data || data.length === 0){
+	      box.innerHTML = `Friend (userId=${friendId}) has no habits.`;
+	      return;
+	    }
+
+	    // render friend cards (reuse the same style, but inside this box)
+	    box.innerHTML = `
+	      <div class="small">Showing userId=${friendId}</div>
+	      <div class="cards" style="margin-top:10px;">
+	        ${data.map(item => {
+	          const badgeClass = item.doneToday ? "badge-ok" : "badge-ng";
+	          const badgeText = item.doneToday ? "DONE" : "NOT YET";
+	          return `
+	            <div class="card">
+	              <div class="card-top">
+	                <div>
+	                  <p class="habit-title">${escapeHtml(item.habitName)}</p>
+	                  <div class="meta">Habit ID: ${item.habitId}</div>
+	                </div>
+	                <span class="badge ${badgeClass}">${badgeText}</span>
+	              </div>
+	              <div class="meta">🔥 Streak: <b>${item.streak}</b></div>
+	            </div>
+	          `;
+	        }).join("")}
+	      </div>
+	    `;
+	  }catch(e){
+	    box.innerHTML = "Error loading friend progress.";
+	    showMsg(e.message, true);
+	  }
+	}
+
+  // Auto load on page open (optional)
+  loadToday();
+  renderFeed();
+
+</script>
+</body>
+</html>

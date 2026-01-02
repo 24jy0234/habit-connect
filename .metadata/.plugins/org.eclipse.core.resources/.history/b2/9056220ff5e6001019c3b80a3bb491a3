@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Habit Connect - Today</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .row { margin: 10px 0; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #f5f5f5; }
+    button { padding: 6px 10px; cursor: pointer; }
+    .ok { color: green; font-weight: bold; }
+    .ng { color: #b00020; font-weight: bold; }
+    .small { color:#666; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h2>Habit Connect - Today</h2>
+
+  <div class="row">
+    <label>User ID:</label>
+    <input id="userId" type="number" value="1" min="1" style="width:90px;" />
+    <button onclick="loadToday()">Load Today</button>
+    <span class="small">Open: http://localhost:8080/today.html</span>
+  </div>
+
+  <div id="msg" class="row"></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Habit ID</th>
+        <th>Habit Name</th>
+        <th>Done Today</th>
+        <th>Streak</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="tbody">
+      <tr><td colspan="5">Click “Load Today”</td></tr>
+    </tbody>
+  </table>
+
+<script>
+  function showMsg(text, isError=false) {
+    const el = document.getElementById("msg");
+    el.textContent = text;
+    el.style.color = isError ? "#b00020" : "green";
+  }
+
+  function getUserId() {
+    const v = document.getElementById("userId").value;
+    return Number(v);
+  }
+
+  async function loadToday() {
+    const userId = getUserId();
+    if (!userId) {
+      showMsg("Please enter a valid userId", true);
+      return;
+    }
+
+    try {
+      showMsg("Loading...");
+      const res = await fetch(`/api/users/${userId}/today`);
+      if (!res.ok) throw new Error(`GET /today failed: ${res.status}`);
+      const data = await res.json();
+
+      renderTable(data);
+      showMsg("Loaded!");
+    } catch (e) {
+      showMsg(e.message, true);
+    }
+  }
+
+  function renderTable(data) {
+    const tbody = document.getElementById("tbody");
+    tbody.innerHTML = "";
+
+    if (!data || data.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5">No habits found for this user.</td></tr>`;
+      return;
+    }
+
+    for (const item of data) {
+      const doneText = item.doneToday ? `<span class="ok">TRUE</span>` : `<span class="ng">FALSE</span>`;
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${item.habitId}</td>
+        <td>${escapeHtml(item.habitName)}</td>
+        <td>${doneText}</td>
+        <td>${item.streak}</td>
+        <td>
+          <button onclick="checkIn(${item.habitId})">Check-in</button>
+          <button onclick="undo(${item.habitId})">Undo</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    }
+  }
+
+  async function checkIn(habitId) {
+    const userId = getUserId();
+    try {
+      showMsg(`Check-in habit ${habitId}...`);
+      const res = await fetch(`/api/checkin/${habitId}?userId=${userId}`, { method: "POST" });
+      if (!res.ok) throw new Error(`POST check-in failed: ${res.status}`);
+      await loadToday();
+      showMsg(`Checked in habit ${habitId}!`);
+    } catch (e) {
+      showMsg(e.message, true);
+    }
+  }
+
+  async function undo(habitId) {
+    const userId = getUserId();
+    try {
+      showMsg(`Undo habit ${habitId}...`);
+      const res = await fetch(`/api/checkin/${habitId}?userId=${userId}`, { method: "DELETE" });
+      if (res.status !== 204 && res.status !== 404) {
+        throw new Error(`DELETE undo failed: ${res.status}`);
+      }
+      await loadToday();
+      showMsg(res.status === 404 ? `Nothing to undo for habit ${habitId}.` : `Undone habit ${habitId}!`);
+    } catch (e) {
+      showMsg(e.message, true);
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+
+  // Auto load on page open (optional)
+  loadToday();
+</script>
+</body>
+</html>

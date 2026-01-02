@@ -1,0 +1,94 @@
+package com.habitconnect.habitconnect.controller;
+
+import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.habitconnect.habitconnect.HabitRecord;
+import com.habitconnect.habitconnect.repository.HabitRecordRepository;
+
+@RestController
+@RequestMapping("/api/checkin")
+public class HabitRecordController {
+
+    private final HabitRecordRepository recordRepo;
+
+    public HabitRecordController(HabitRecordRepository recordRepo) {
+        this.recordRepo = recordRepo;
+    }
+
+    // POST /api/checkin/{habitId}
+    // 今日のチェックインを作成（すでにあればそれを返す）
+    @PostMapping("/{habitId}")
+    public HabitRecord checkInToday(
+            @PathVariable Long habitId,
+            @RequestParam Long userId
+    ) {
+        LocalDate today = LocalDate.now();
+
+        return recordRepo.findByHabitIdAndUserIdAndDate(habitId, userId, today)
+                .orElseGet(() -> {
+                    HabitRecord r = new HabitRecord();
+                    r.setHabitId(habitId);
+                    r.setUserId(userId);
+                    r.setDate(today);
+                    r.setDone(true);
+                    return recordRepo.save(r);
+                });
+    }
+
+    @DeleteMapping("/{habitId}")
+    public ResponseEntity<Void> undoCheckIn(
+            @PathVariable Long habitId,
+            @RequestParam Long userId,
+            @RequestParam(required = false) LocalDate date
+    ) {
+        LocalDate targetDate = (date != null) ? date : LocalDate.now();
+
+        var opt = recordRepo.findByHabitIdAndUserIdAndDate(habitId, userId, targetDate);
+
+        if (opt.isPresent()) {
+            recordRepo.delete(opt.get());
+            return ResponseEntity.noContent().build();
+        } else {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    
+ // GET /api/checkin/{habitId}/streak?userId=1
+    @GetMapping("/{habitId}/streak")
+    public int getStreak(
+            @PathVariable Long habitId,
+            @RequestParam Long userId
+    ) {
+        List<HabitRecord> records =
+                recordRepo.findByHabitIdAndUserIdOrderByDateDesc(habitId, userId);
+
+        Set<LocalDate> doneDates = new HashSet<>();
+        for (HabitRecord r : records) {
+            if (r.isDone()) {
+                doneDates.add(r.getDate());
+            }
+        }
+
+        int streak = 0;
+        LocalDate d = LocalDate.now();
+
+        while (doneDates.contains(d)) {
+            streak++;
+            d = d.minusDays(1);
+        }
+        return streak;
+    }
+}

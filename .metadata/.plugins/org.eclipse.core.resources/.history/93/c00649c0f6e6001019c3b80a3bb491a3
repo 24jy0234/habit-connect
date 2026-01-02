@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Habit Connect - Today</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .row { margin: 10px 0; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #f5f5f5; }
+    button { padding: 6px 10px; cursor: pointer; }
+    .ok { color: green; font-weight: bold; }
+    .ng { color: #b00020; font-weight: bold; }
+    .small { color:#666; font-size: 12px; }
+    
+    .cards{
+  display:grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap:14px;
+  margin-top:14px;
+}
+
+.card{
+  border:1px solid #ddd;
+  border-radius:12px;
+  padding:14px;
+  background:#fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.card-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:10px;
+}
+
+.habit-title{
+  font-size:16px;
+  font-weight:700;
+  margin:0;
+}
+
+.badge{
+  padding:4px 8px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:700;
+  display:inline-block;
+}
+
+.badge-ok{ background:#e6f7ea; color:#0b6b2f; border:1px solid #b7e3c3; }
+.badge-ng{ background:#fdeaea; color:#9a1b1b; border:1px solid #f3b4b4; }
+
+.meta{
+  margin-top:8px;
+  color:#555;
+  font-size:13px;
+}
+
+.actions{
+  margin-top:12px;
+  display:flex;
+  gap:8px;
+}
+
+.btn{
+  border:1px solid #ccc;
+  background:#f7f7f7;
+  padding:7px 10px;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+.btn-primary{
+  border-color:#5b5bd6;
+  background:#5b5bd6;
+  color:white;
+}
+    
+  </style>
+</head>
+<body>
+  <h2>Habit Connect - Today</h2>
+
+  <div class="row">
+    <label>User ID:</label>
+    <input id="userId" type="number" value="1" min="1" style="width:90px;" />
+    <button onclick="loadToday()">Load Today</button>
+    <span class="small">Open: http://localhost:8080/today.html</span>
+  </div>
+
+  <div id="msg" class="row"></div>
+
+  <div id="cards" class="cards">
+  <div class="card">Click “Load Today”</div>
+</div>
+
+
+<script>
+  function showMsg(text, isError=false) {
+    const el = document.getElementById("msg");
+    el.textContent = text;
+    el.style.color = isError ? "#b00020" : "green";
+  }
+
+  function getUserId() {
+    const v = document.getElementById("userId").value;
+    return Number(v);
+  }
+
+  async function loadToday() {
+    const userId = getUserId();
+    if (!userId) {
+      showMsg("Please enter a valid userId", true);
+      return;
+    }
+
+    try {
+      showMsg("Loading...");
+      const res = await fetch(`/api/users/${userId}/today`);
+      if (!res.ok) throw new Error(`GET /today failed: ${res.status}`);
+      const data = await res.json();
+
+      renderCards(data);
+      showMsg("Loaded!");
+    } catch (e) {
+      showMsg(e.message, true);
+    }
+  }
+
+  function renderCards(data) {
+	  const cards = document.getElementById("cards");
+	  cards.innerHTML = "";
+
+	  if (!data || data.length === 0) {
+	    cards.innerHTML = `<div class="card">No habits found for this user.</div>`;
+	    return;
+	  }
+
+	  for (const item of data) {
+	    const badgeClass = item.doneToday ? "badge-ok" : "badge-ng";
+	    const badgeText = item.doneToday ? "DONE" : "NOT YET";
+
+	    const div = document.createElement("div");
+	    div.className = "card";
+
+	    div.innerHTML = `
+	      <div class="card-top">
+	        <div>
+	          <p class="habit-title">${escapeHtml(item.habitName)}</p>
+	          <div class="meta">Habit ID: ${item.habitId}</div>
+	        </div>
+	        <span class="badge ${badgeClass}">${badgeText}</span>
+	      </div>
+
+	      <div class="meta">🔥 Streak: <b>${item.streak}</b></div>
+
+	      <div class="actions">
+	        <button class="btn btn-primary" onclick="checkIn(${item.habitId})">Check-in</button>
+	        <button class="btn" onclick="undo(${item.habitId})">Undo</button>
+	      </div>
+	    `;
+
+	    cards.appendChild(div);
+	  }
+	}
+
+
+  async function checkIn(habitId) {
+    const userId = getUserId();
+    try {
+      showMsg(`Check-in habit ${habitId}...`);
+      const res = await fetch(`/api/checkin/${habitId}?userId=${userId}`, { method: "POST" });
+      if (!res.ok) throw new Error(`POST check-in failed: ${res.status}`);
+      await loadToday();
+      showMsg(`Checked in habit ${habitId}!`);
+    } catch (e) {
+      showMsg(e.message, true);
+    }
+  }
+
+  async function undo(habitId) {
+    const userId = getUserId();
+    try {
+      showMsg(`Undo habit ${habitId}...`);
+      const res = await fetch(`/api/checkin/${habitId}?userId=${userId}`, { method: "DELETE" });
+      if (res.status !== 204 && res.status !== 404) {
+        throw new Error(`DELETE undo failed: ${res.status}`);
+      }
+      await loadToday();
+      showMsg(res.status === 404 ? `Nothing to undo for habit ${habitId}.` : `Undone habit ${habitId}!`);
+    } catch (e) {
+      showMsg(e.message, true);
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+
+  // Auto load on page open (optional)
+  loadToday();
+</script>
+</body>
+</html>

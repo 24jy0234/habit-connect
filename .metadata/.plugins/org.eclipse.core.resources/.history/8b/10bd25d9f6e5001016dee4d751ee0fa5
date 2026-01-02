@@ -1,0 +1,72 @@
+package com.habitconnect.habitconnect.controller;
+
+import java.time.LocalDate;
+import java.util.*;
+import java.util.stream.Collectors;
+
+import org.springframework.web.bind.annotation.*;
+
+import com.habitconnect.habitconnect.Habit;
+import com.habitconnect.habitconnect.HabitRecord;
+import com.habitconnect.habitconnect.dto.TodayHabitDto;
+import com.habitconnect.habitconnect.repository.HabitRecordRepository;
+import com.habitconnect.habitconnect.repository.HabitRepository;
+
+@RestController
+@RequestMapping("/api/users")
+public class TodayController {
+
+    private final HabitRepository habitRepo;
+    private final HabitRecordRepository recordRepo;
+
+    public TodayController(HabitRepository habitRepo, HabitRecordRepository recordRepo) {
+        this.habitRepo = habitRepo;
+        this.recordRepo = recordRepo;
+    }
+
+    // GET /api/users/{userId}/today
+    @GetMapping("/{userId}/today")
+    public List<TodayHabitDto> getTodayHabits(@PathVariable Long userId) {
+        LocalDate today = LocalDate.now();
+
+        // 1) get all habits for user
+        List<Habit> habits = habitRepo.findByUserId(userId);
+
+        // 2) get all records for user (desc)
+        List<HabitRecord> records = recordRepo.findByUserIdOrderByDateDesc(userId);
+
+        // 3) group record dates by habitId
+        Map<Long, Set<LocalDate>> habitToDates = new HashMap<>();
+        for (HabitRecord r : records) {
+            if (r.isDone()) {
+                habitToDates
+                    .computeIfAbsent(r.getHabitId(), k -> new HashSet<>())
+                    .add(r.getDate());
+            }
+        }
+
+        // 4) build response list
+        return habits.stream()
+            .map(h -> {
+                Long habitId = h.getHabitId(); // <-- make sure your Habit has getHabitId()
+                Set<LocalDate> doneDates = habitToDates.getOrDefault(habitId, Collections.emptySet());
+
+                boolean doneToday = doneDates.contains(today);
+                int streak = calcStreak(doneDates, today);
+
+                return new TodayHabitDto(habitId, h.getHabitName(), doneToday, streak);
+            })
+            .collect(Collectors.toList());
+    }
+
+    private int calcStreak(Set<LocalDate> doneDates, LocalDate startDay) {
+        int streak = 0;
+        LocalDate d = startDay;
+
+        while (doneDates.contains(d)) {
+            streak++;
+            d = d.minusDays(1);
+        }
+        return streak;
+    }
+}

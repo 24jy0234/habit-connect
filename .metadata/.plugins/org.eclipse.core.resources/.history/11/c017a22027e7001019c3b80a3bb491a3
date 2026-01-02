@@ -1,0 +1,5 @@
+package com.habitconnect.habitconnect.repository;
+
+public interface FriendRepository {
+
+}
